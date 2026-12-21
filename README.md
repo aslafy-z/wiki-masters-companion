@@ -104,3 +104,7 @@ gh secret set AMO_JWT_ISSUER -R aslafy-z/wiki-masters-companion
 ```bash
 gh secret set AMO_JWT_SECRET -R aslafy-z/wiki-masters-companion
 ```
+
+## License
+
+MIT, see `LICENSE`.
