@@ -58,8 +58,8 @@ one accepted grey zone. The owner chose it knowing that.
   add-ons. The `firefox-edge` workflow signs it as unlisted on each push
   to `main` (version `0.1.<run number>`, digits only) and replaces the
   `edge` pre-release, whose file name carries the commit id. Installing
-  it stays a manual step, like a sideloaded app: Firefox cannot fetch
-  updates from a private repository. `.mise/tasks/package` builds the
+  it stays a manual step, like a sideloaded app: the manifest has no
+  `update_url`, so Firefox never fetches updates. `.mise/tasks/package` builds the
   same `.xpi` for signing by hand.
 - The packs page is `https://www.wiki-masters.com/pulls`. Its text reads
   `N / 10 paquets disponibles` and `Prochain dans m:ss`. During a pack

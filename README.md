@@ -51,6 +51,9 @@ the button, and a click is dropped when anything covers that button.
      gh release download edge -R aslafy-z/wiki-masters-companion -p '*.xpi'
      ```
 
+     Or download it from the
+     [edge release page](https://github.com/aslafy-z/wiki-masters-companion/releases/tag/edge).
+
      Install that file from `about:addons`, gear menu, "Install Add-on
      From File". To sign by hand instead, `./.mise/tasks/package` builds
      the `.xpi` into `dist/` for addons.mozilla.org, "Submit a New
