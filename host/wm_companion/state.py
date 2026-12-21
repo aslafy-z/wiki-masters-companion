@@ -1,9 +1,10 @@
 """Pack count as the tray shows it, from the readings the extension sends.
 
-While readings flow, the tray shows them as they are. If they stop (Chrome
-froze the hidden tab), the count is carried forward with the game's refill
-rule (one pack per period, up to the cap the page shows) and marked as an
-estimate; the next real reading replaces it.
+The tray shows the last reading until the next refill is due. From then
+on, or when readings stop (Chrome froze the hidden tab), the count is
+carried forward with the game's refill rule (one pack per period, up to
+the cap the page shows) and marked as an estimate; the next reading that
+shows the refill replaces it.
 """
 
 from dataclasses import dataclass
@@ -56,8 +57,9 @@ class PackState:
 
     def _current(self, now: float) -> tuple[int, float | None]:
         available, deadline = self._available, self._deadline
-        live = self._last_seen is not None and now - self._last_seen <= STALE_AFTER
-        if live or deadline is None or available >= self._max or now < deadline:
+        # Before the refill is due, the reading stands; past it, the next pack
+        # is predicted until a reading shows it (a hidden page redraws late).
+        if deadline is None or available >= self._max or now < deadline:
             return available, deadline
         refills = 1 + int((now - deadline) // REFILL_PERIOD)
         available = min(self._max, available + refills)
@@ -68,7 +70,8 @@ class PackState:
         if self._last_seen is None:
             return UNKNOWN_VIEW
         available, deadline = self._current(now)
-        estimated = now - self._last_seen > STALE_AFTER
+        stale = now - self._last_seen > STALE_AFTER
+        estimated = stale or (available, deadline) != (self._available, self._deadline)
         status = f"{available}/{self._max} paquets"
         timer = None
         if deadline is not None:

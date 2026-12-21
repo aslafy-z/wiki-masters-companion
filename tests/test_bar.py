@@ -64,3 +64,27 @@ class ToggleLabelTest(unittest.TestCase):
         from wm_companion.bar import toggle_label
 
         self.assertEqual(toggle_label(True), "Cacher")
+
+
+class IconTest(unittest.TestCase):
+    ICONS = Path(__file__).resolve().parent.parent / "host" / "icons"
+
+    def icon(self, label, ready=True, alert=False):
+        from wm_companion.bar import icon_for
+
+        v = View(label=label, status="", ready=ready, unknown=False, alert=alert, timer=None)
+        return icon_for(v, self.ICONS)
+
+    def test_every_look_is_an_existing_file(self):
+        # The tray extension does not redraw a theme icon after a file icon.
+        for args in (("3",), ("0", False), ("?", False), ("9", True, True), ("10", True, True), ("7", True, True)):
+            path = Path(self.icon(*args))
+            self.assertTrue(path.is_absolute() and path.exists(), args)
+
+    def test_counted_alert_icons(self):
+        self.assertTrue(self.icon("9", alert=True).endswith("wm-alert-9.svg"))
+        self.assertTrue(self.icon("7", alert=True).endswith("wm-alert.svg"))
+
+    def test_plain_stars_stay_symbolic(self):
+        self.assertTrue(self.icon("3").endswith("wm-ready-symbolic.svg"))
+        self.assertTrue(self.icon("0", ready=False).endswith("wm-idle-symbolic.svg"))

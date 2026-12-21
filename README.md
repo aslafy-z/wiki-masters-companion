@@ -37,10 +37,12 @@ the button, and a click is dropped when anything covers that button.
    `./install.sh chromium brave`, or `all`.
 2. Load the extension from the folder the installer printed:
    - Chromium browsers: in the extensions page, turn on Developer mode,
-     click "Load unpacked" and pick `extension/`. Then, in the
+     click "Load unpacked" and pick `extension/`. Recommended: in the
      performance settings, add `wiki-masters.com` to "Always keep these
-     sites active". Without it the browser freezes the hidden game tab and
-     the tray can only estimate the count (shown with "≈").
+     sites active". Without it the browser freezes the hidden game tab, and
+     the star shows an estimate (marked "≈") from the refill rule until
+     you open the small window; with it, the star shows the page's real
+     count.
    - Firefox only installs add-ons signed by Mozilla. Each push to `main`
      signs one as unlisted (published nowhere) and puts it in the `edge`
      pre-release, named after its commit:
@@ -65,9 +67,8 @@ the button, and a click is dropped when anything covers that button.
   strip. The star in the top bar shows the packs available.
 - Middle click on the star, or its first menu item ("Ouvrir des
   paquets", "Cacher" while open), opens the small window; again puts
-  the tab back in the group. "Ouvrir le site complet" shows the tab as the
-  normal site in the main window; the group collapses again once you
-  switch to another tab. Closing the small window also puts the tab back.
+  the tab back in the group. "Ouvrir le site complet" opens the site in a
+  new tab of its own; the watched tab stays on the packs page. Closing the small window also puts the tab back.
 - In the window: right side = next card, "Continuer" on the last card,
   then a click anywhere opens the next pack; left side = previous card;
   the middle of the card = details. The zone under the pointer lights up

@@ -8,6 +8,7 @@ if (typeof importScripts === "function") importScripts("lib/zones.js");
 
 const HOST = "wikimasters.companion";
 const URL = "https://www.wiki-masters.com/pulls";
+const SITE_URL = "https://www.wiki-masters.com/";
 const MATCH = ["https://www.wiki-masters.com/*", "https://wiki-masters.com/*"];
 const GROUP = { title: "WM", color: "purple", collapsed: true };
 const DEFAULT_SIZE = { width: 440, height: 600 };
@@ -261,33 +262,14 @@ async function autoClose() {
   }
 }
 
-// From the tray: the game as the full site, in its tab of the main window.
-// Activating it opens the WM group; leaving the tab collapses it again.
+// From the tray: the full site in a tab of its own, so browsing it never
+// takes the watched tab off the packs page.
 async function showFull() {
-  let tab = await ensureTab();
-  if ((await chrome.windows.get(tab.windowId)).type === "popup") {
-    await bringHome(tab);
-    tab = await findTab();
-    if (!tab) return;
-  }
-  tab = await chrome.tabs.get(tab.id);
-  await chrome.tabs.update(tab.id, { active: true });
-  await chrome.windows.update(tab.windowId, { focused: true });
-  log(`tab ${tab.id} shown in window ${tab.windowId}`);
+  const windowId = await homeWindow();
+  const tab = await chrome.tabs.create({ windowId, url: SITE_URL, active: true });
+  await chrome.windows.update(windowId, { focused: true });
+  log(`full site opened in tab ${tab.id}`);
 }
-
-chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
-  const { tabId: owned } = await session.get();
-  if (owned == null || tabId === owned) return;
-  try {
-    const tab = await chrome.tabs.get(owned);
-    if (tab.windowId !== windowId || tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return;
-    const group = await chrome.tabGroups.get(tab.groupId);
-    if (!group.collapsed) await chrome.tabGroups.update(group.id, { collapsed: true });
-  } catch (_) {
-    // The tab or its group went away meanwhile.
-  }
-});
 
 async function bringHome(tab) {
   const windowId = await homeWindow();

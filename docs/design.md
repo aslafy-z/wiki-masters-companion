@@ -135,7 +135,10 @@ window let the extension reopen the page in its group.
   `frozen=true`), so readings stop until the page is shown again. The tray
   then carries the count forward with the refill rule (one pack per 10
   minutes, up to the page's cap), marks it "≈", and the next real reading
-  replaces it. The 10/10 notification also fires on the estimate.
+  replaces it. The 10/10 notification also fires on the estimate. The same
+  estimate starts as soon as a refill is due while readings flow (owner's
+  choice): a hidden Chrome tab redraws about once a minute, so the page
+  shows the new pack up to a minute late.
 
 ### Tray icon
 
@@ -151,9 +154,10 @@ window let the extension reopen the page in its group.
   this fallback over a GNOME Shell extension: left click opens the menu,
   whose first item toggles the window ("Ouvrir des paquets", or "Cacher"
   while it is open; the extension sends each change), and
-  middle click toggles directly. "Ouvrir le site complet" activates the
-  owned tab in the main window (back from the small window first), which
-  opens the group; switching to another tab collapses it again. The menu
+  middle click toggles directly. "Ouvrir le site complet" opens the site in
+  a new normal tab of the main window, left alone like any tab the owner
+  opens: browsing the album or duels in the owned tab would take it off
+  the packs page and blind the counter. The menu
   also shows the status line
   ("5/10 paquets · prochain 3:45") and "Quitter".
 - From 9/10 the icon switches to a full-colour one with the count drawn
@@ -161,6 +165,10 @@ window let the extension reopen the page in its group.
   (`host/icons/wm-alert-9.svg`, `wm-alert-10.svg`; the text label is
   cleared). Other counts near another cap fall back to `wm-alert.svg` and
   the label.
+- Every icon is a file under `host/icons/`, the plain stars included
+  (`wm-ready-symbolic.svg`, `wm-idle-symbolic.svg`, recoloured by the
+  shell): the AppIndicator extension does not redraw a theme icon name
+  set after a file icon, which left the amber 9 in the bar.
 - Desktop notifications, once per fill: at 9/10 ("bientôt plein") and at
   10/10 ("la recharge est en pause"); only the 10/10 one when both are
   crossed at once. Opening packs below a threshold arms it again. They
@@ -244,10 +252,11 @@ and the end of a pack chaining into the next one.
   `<config>/<browser>/NativeMessagingHosts/<host>.json` for the browsers
   the owner picks among those found (asked on the terminal, or named as
   arguments), and prints the extension path to load ("Load unpacked").
-  The owner does that step by hand once, and adds
+  The owner does that step by hand once. Recommended, not required: adding
   `wiki-masters.com` to `chrome://settings/performance`, "Always keep
-  these sites active": with it the hidden tab was not frozen and kept
-  reporting every 5 s (checked 2026-12-21).
+  these sites active". With it the hidden tab was not frozen and kept
+  reporting (checked 2026-12-21); without it the tray shows estimates
+  while the tab is hidden.
 
 ## Builder's calls
 

@@ -53,12 +53,33 @@ class PackStateTest(unittest.TestCase):
     def test_stale_allows_a_missed_heartbeat(self):
         self.assertGreaterEqual(STALE_AFTER, 2 * 60 + 30)
 
-    def test_no_estimate_while_live(self):
+    def test_no_estimate_while_live_before_the_refill(self):
+        s = PackState()
+        s.update(reading(3, nxt="0:10"), now=0)
+        v = s.view(5)
+        self.assertEqual(v.label, "3")
+        self.assertEqual(v.status, "3/10 paquets · prochain 0:05")
+
+    def test_estimate_once_the_refill_is_due(self):
+        # A hidden Chrome page shows the new pack up to a minute late.
         s = PackState()
         s.update(reading(3, nxt="0:10"), now=0)
         v = s.view(15)
-        self.assertEqual(v.label, "3")
-        self.assertEqual(v.status, "3/10 paquets · prochain 0:00")
+        self.assertEqual(v.label, "4")
+        self.assertEqual(v.status, "≈ 4/10 paquets · prochain 9:55")
+        self.assertEqual(v.timer, "9:55")
+
+    def test_late_reading_of_the_old_count_keeps_the_estimate(self):
+        s = PackState()
+        s.update(reading(3, nxt="0:10"), now=0)
+        s.update(reading(3, nxt="0:00"), now=20)
+        self.assertEqual(s.view(21).label, "4")
+
+    def test_real_refill_reading_drops_the_marker(self):
+        s = PackState()
+        s.update(reading(3, nxt="0:10"), now=0)
+        s.update(reading(4, nxt="9:40"), now=30)
+        self.assertEqual(s.view(31).status, "4/10 paquets · prochain 9:39")
 
     def test_prediction_stops_at_cap(self):
         s = PackState()
@@ -111,8 +132,8 @@ class PackStateTest(unittest.TestCase):
         s = PackState()
         s.update(reading(9, nxt="0:10"), now=0)
         self.assertEqual(s.take_notice(1), 9)
-        self.assertIsNone(s.take_notice(20))
-        self.assertEqual(s.take_notice(STALE_AFTER + 1), 10)
+        self.assertIsNone(s.take_notice(5))
+        self.assertEqual(s.take_notice(20), 10)
 
     def test_odd_next_is_ignored(self):
         s = PackState()

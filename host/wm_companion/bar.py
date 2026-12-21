@@ -19,6 +19,17 @@ def bar_label(view: View, show_timer: bool, counted_icon: bool) -> tuple[str, st
     return (label, "10 · 9:59" if show_timer else "10")
 
 
+def icon_for(view: View, icon_dir: Path) -> str:
+    """Full path of the icon. Every look is a file: the tray extension does
+    not redraw a theme icon name once it has shown a file icon. Near the cap
+    the count is drawn inside a full-colour icon; the plain stars are named
+    -symbolic so the shell recolours them like system icons."""
+    if view.alert:
+        counted = icon_dir / f"wm-alert-{view.label}.svg"
+        return str(counted if counted.exists() else icon_dir / "wm-alert.svg")
+    return str(icon_dir / ("wm-ready-symbolic.svg" if view.ready else "wm-idle-symbolic.svg"))
+
+
 def toggle_label(window_open: bool) -> str:
     """First menu item, following the small window's state."""
     return "Cacher" if window_open else "Ouvrir des paquets"

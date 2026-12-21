@@ -17,16 +17,12 @@ gi.require_version("AyatanaAppIndicator3", "0.1")
 from gi.repository import AyatanaAppIndicator3 as AppIndicator  # noqa: E402
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from .bar import bar_label, load_settings, save_settings, toggle_label  # noqa: E402
+from .bar import bar_label, icon_for, load_settings, save_settings, toggle_label  # noqa: E402
 from .framing import FrameReader, write_message  # noqa: E402
 from .logfile import LogFile  # noqa: E402
 from .notifier import Notifier  # noqa: E402
 from .state import PackState  # noqa: E402
 
-ICON_READY = "starred-symbolic"
-ICON_IDLE = "non-starred-symbolic"
-# Full colour on purpose: the shell does not recolour it like symbolic icons.
-ICON_ALERT = "wm-alert"
 ICON_DIR = Path(__file__).resolve().parent.parent / "icons"
 NOTICE_TITLE = "Wiki Masters"
 REPO_URL = "https://github.com/aslafy-z/wiki-masters-companion"
@@ -51,7 +47,9 @@ class Tray:
         self.settings = load_settings(SETTINGS)
         self.notifier = Notifier(NOTICE_TITLE, self.send_open)
         self.ind = AppIndicator.Indicator.new(
-            "wiki-masters-companion", ICON_IDLE, AppIndicator.IndicatorCategory.APPLICATION_STATUS
+            "wiki-masters-companion",
+            str(ICON_DIR / "wm-idle-symbolic.svg"),
+            AppIndicator.IndicatorCategory.APPLICATION_STATUS,
         )
         self.ind.set_status(AppIndicator.IndicatorStatus.ACTIVE)
         self.ind.set_title("Wiki Masters")
@@ -138,16 +136,10 @@ class Tray:
             body = NOTICE_BODY["full" if reached >= cap else "almost"].format(n=reached, cap=cap)
             log(f"notice {body!r} id={self.notifier.notify(NOTICE_TITLE, body)}")
         self.status.set_label(view.status)
-        # Near the cap the count is drawn inside the amber icon, so the star
-        # and the number share one background; the text label then goes.
-        # Full paths: a theme path would hide the system symbolic icons.
-        counted = ICON_DIR / f"{ICON_ALERT}-{view.label}.svg"
-        counted_icon = view.alert and counted.exists()
+        # A counted icon draws the number itself, so the label drops it.
+        icon = icon_for(view, ICON_DIR)
+        counted_icon = Path(icon).name == f"wm-alert-{view.label}.svg"
         self.ind.set_label(*bar_label(view, self.settings["bar_timer"], counted_icon))
-        if counted_icon:
-            self.ind.set_icon_full(str(counted), view.status)
-            return
-        icon = str(ICON_DIR / f"{ICON_ALERT}.svg") if view.alert else ICON_READY if view.ready else ICON_IDLE
         self.ind.set_icon_full(icon, view.status)
 
 

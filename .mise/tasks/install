@@ -86,5 +86,5 @@ done
 echo
 echo "Then, in the browser:"
 echo "  Chromium browsers: extensions page, Developer mode, Load unpacked: ${root}/extension"
-echo "    and in Settings, Performance, \"Always keep these sites active\": add wiki-masters.com"
+echo "    recommended: in Settings, Performance, \"Always keep these sites active\", add wiki-masters.com"
 echo "  Firefox: about:debugging, This Firefox, Load Temporary Add-on: ${root}/extension/manifest.json"
