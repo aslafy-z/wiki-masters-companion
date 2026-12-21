@@ -21,9 +21,13 @@ let quitting = false;
 let popupPacksSeen = false;
 
 // Session storage survives service worker restarts, not browser restarts.
+// The tray's menu follows the small window, so every change of it is sent.
 const session = {
   get: () => chrome.storage.session.get(["tabId", "homeWindowId", "popupWindowId", "stopped"]),
-  set: (patch) => chrome.storage.session.set(patch),
+  set: (patch) => {
+    if ("popupWindowId" in patch) send({ type: "window", open: patch.popupWindowId != null });
+    return chrome.storage.session.set(patch);
+  },
 };
 
 // Changes on every extension load (session storage is cleared then), not on
@@ -57,7 +61,8 @@ function connect() {
       quitting = true;
       return;
     }
-    if (msg.type !== "toggle" && msg.type !== "open") return;
+    const action = { toggle, open, full: showFull }[msg.type];
+    if (!action) return;
     // Clicks that arrive while a toggle runs are dropped, not queued.
     if (toggling) return log("toggle ignored: one is already running");
     toggling = true;
@@ -66,7 +71,7 @@ function connect() {
       log("toggle still running after 5 s, accepting clicks again");
       toggling = false;
     }, 5000);
-    (msg.type === "open" ? open() : toggle())
+    action()
       .catch((e) => log("toggle failed: " + e.message))
       .finally(() => {
         clearTimeout(watchdog);
@@ -79,6 +84,7 @@ function connect() {
     if (!quitting) setTimeout(connect, 5000);
   });
   if (lastState) send(lastState);
+  session.get().then(({ popupWindowId }) => send({ type: "window", open: popupWindowId != null }));
 }
 
 async function groupTab(tabId, windowId) {
@@ -252,6 +258,34 @@ async function autoClose() {
     toggling = false;
   }
 }
+
+// From the tray: the game as the full site, in its tab of the main window.
+// Activating it opens the WM group; leaving the tab collapses it again.
+async function showFull() {
+  let tab = await ensureTab();
+  if ((await chrome.windows.get(tab.windowId)).type === "popup") {
+    await bringHome(tab);
+    tab = await findTab();
+    if (!tab) return;
+  }
+  tab = await chrome.tabs.get(tab.id);
+  await chrome.tabs.update(tab.id, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+  log(`tab ${tab.id} shown in window ${tab.windowId}`);
+}
+
+chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
+  const { tabId: owned } = await session.get();
+  if (owned == null || tabId === owned) return;
+  try {
+    const tab = await chrome.tabs.get(owned);
+    if (tab.windowId !== windowId || tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return;
+    const group = await chrome.tabGroups.get(tab.groupId);
+    if (!group.collapsed) await chrome.tabGroups.update(group.id, { collapsed: true });
+  } catch (_) {
+    // The tab or its group went away meanwhile.
+  }
+});
 
 async function bringHome(tab) {
   const windowId = await homeWindow();

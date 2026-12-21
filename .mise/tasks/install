@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#MISE description="Register the tray as the native messaging host of your browsers"
+#USAGE arg "[browser]..." help="chrome, chromium, brave, edge, vivaldi, or all; asks when none is given"
+# Runs with or without mise: ./.mise/tasks/install [browser...]
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+extension_id="ejgndcgheechcfgmiicpgbhbmcmkajbh"
+config="${XDG_CONFIG_HOME:-${HOME}/.config}"
+
+# name|label|config directory, in the order they are offered.
+browsers=(
+  "chrome|Google Chrome|google-chrome"
+  "chrome-beta|Google Chrome Beta|google-chrome-beta"
+  "chrome-unstable|Google Chrome Dev|google-chrome-unstable"
+  "chromium|Chromium|chromium"
+  "brave|Brave|BraveSoftware/Brave-Browser"
+  "edge|Microsoft Edge|microsoft-edge"
+  "vivaldi|Vivaldi|vivaldi"
+)
+
+found=()
+for entry in "${browsers[@]}"; do
+  [[ -d "${config}/${entry##*|}" ]] && found+=("${entry}")
+done
+if [[ ${#found[@]} -eq 0 ]]; then
+  echo "No Chromium-family browser profile found in ${config}." >&2
+  exit 1
+fi
+
+chosen=()
+if [[ $# -eq 0 ]]; then
+  if ! { exec 3</dev/tty; } 2>/dev/null; then
+    echo "No terminal to ask on: pass the browsers, or all, as arguments." >&2
+    exit 1
+  fi
+  echo "Browsers found:"
+  for i in "${!found[@]}"; do
+    label="${found[i]#*|}"
+    echo "  $((i + 1))) ${label%%|*}"
+  done
+  read -r -u 3 -p "Register with which? Numbers separated by spaces, Enter for 1: " reply
+  exec 3<&-
+  for n in ${reply:-1}; do
+    if ! [[ "${n}" =~ ^[0-9]+$ ]] || (( n < 1 || n > ${#found[@]} )); then
+      echo "Not in the list: ${n}" >&2
+      exit 1
+    fi
+    chosen+=("${found[n - 1]}")
+  done
+else
+  for name in "$@"; do
+    if [[ "${name}" == all ]]; then
+      chosen+=("${found[@]}")
+      continue
+    fi
+    match=""
+    for entry in "${found[@]}"; do
+      [[ "${entry%%|*}" == "${name}" ]] && match="${entry}"
+    done
+    if [[ -z "${match}" ]]; then
+      echo "Unknown or not installed: ${name}" >&2
+      exit 1
+    fi
+    chosen+=("${match}")
+  done
+fi
+
+for entry in "${chosen[@]}"; do
+  label="${entry#*|}"
+  dir="${config}/${entry##*|}/NativeMessagingHosts"
+  mkdir -p "${dir}"
+  sed -e "s|@HOST_PATH@|${root}/host/wm-companion|" \
+      -e "s|@EXTENSION_ID@|${extension_id}|" \
+      "${root}/host/wikimasters.companion.json.in" > "${dir}/wikimasters.companion.json"
+  echo "Registered with ${label%%|*}: ${dir}/wikimasters.companion.json"
+done
+
+echo
+echo "Then, in the browser:"
+echo "  1. Extensions page, Developer mode, Load unpacked: ${root}/extension"
+echo "  2. Settings, Performance, \"Always keep these sites active\": add wiki-masters.com"

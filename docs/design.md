@@ -1,7 +1,5 @@
 # Wiki Masters companion: design
 
-Date: 2026-12-21. Status: implemented.
-
 ## Intent
 
 The owner plays Wiki Masters (wiki-masters.com, a French card game built
@@ -130,14 +128,20 @@ window let the extension reopen the page in its group.
 
 - Icon with the available count and the time to the next pack as its
   label (`2 · 7:41`); the tray extension has no tooltips, so the timer
-  lives in the bar. Two looks: packs waiting
+  lives in the bar. The menu's "Minuteur dans la barre" check item hides
+  it (the count stays), saved in `$XDG_CONFIG_HOME/wiki-masters/companion.json`.
+  Two looks: packs waiting
   (count above 0) and none waiting.
 - The installed AppIndicator extension always opens the menu on a single
   left click when the item has one; only a double click (`Activate`) or a
   middle click (`SecondaryActivate`) reaches the program. The owner chose
   this fallback over a GNOME Shell extension: left click opens the menu,
-  whose first item "Ouvrir en petit / remettre" toggles the window, and
-  middle click toggles directly. The menu also shows the status line
+  whose first item toggles the window ("Ouvrir des paquets", or "Cacher"
+  while it is open; the extension sends each change), and
+  middle click toggles directly. "Ouvrir le site complet" activates the
+  owned tab in the main window (back from the small window first), which
+  opens the group; switching to another tab collapses it again. The menu
+  also shows the status line
   ("5/10 paquets · prochain 3:45") and "Quitter".
 - From 9/10 the icon switches to a full-colour one with the count drawn
   inside, so star and number share one background: amber at 9, red at 10
@@ -221,10 +225,13 @@ and the end of a pack chaining into the next one.
 
 ### Installing
 
-- A `mise` task installs the native host manifest at
-  `~/.config/google-chrome/NativeMessagingHosts/<host>.json` and prints
-  the extension path to load in `chrome://extensions` (developer mode,
-  "Load unpacked"). The owner does that step by hand once, and adds
+- `install.sh` (also runnable as `curl ... | bash`) gets the code when it
+  is not run from a clone and checks the tray's Python dependencies.
+  `.mise/tasks/install` then writes the native host manifest to
+  `<config>/<browser>/NativeMessagingHosts/<host>.json` for the browsers
+  the owner picks among those found (asked on the terminal, or named as
+  arguments), and prints the extension path to load ("Load unpacked").
+  The owner does that step by hand once, and adds
   `wiki-masters.com` to `chrome://settings/performance`, "Always keep
   these sites active": with it the hidden tab was not frozen and kept
   reporting every 5 s (checked 2026-12-21).

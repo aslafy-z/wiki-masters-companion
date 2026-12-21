@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Run the extension, host and install tests"
+# Runs with or without mise: ./.mise/tasks/test
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+node --test tests/
+PYTHONPATH=host python3 -m unittest discover -s tests

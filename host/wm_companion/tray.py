@@ -15,9 +15,11 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("AyatanaAppIndicator3", "0.1")
 from gi.repository import AyatanaAppIndicator3 as AppIndicator  # noqa: E402
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
+from .bar import bar_label, load_settings, save_settings, toggle_label  # noqa: E402
 from .framing import FrameReader, write_message  # noqa: E402
+from .logfile import LogFile  # noqa: E402
 from .notifier import Notifier  # noqa: E402
 from .state import PackState  # noqa: E402
 
@@ -27,31 +29,26 @@ ICON_IDLE = "non-starred-symbolic"
 ICON_ALERT = "wm-alert"
 ICON_DIR = Path(__file__).resolve().parent.parent / "icons"
 NOTICE_TITLE = "Wiki Masters"
+REPO_URL = "https://github.com/aslafy-z/wiki-masters-companion"
 NOTICE_BODY = {
     "almost": "{n}/{cap} paquets : bientôt plein",
     "full": "{n}/{cap} paquets : la recharge est en pause",
 }
 
 
-def _log_path() -> Path:
-    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    path = base / "wiki-masters" / "companion.log"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-LOG = _log_path()
+LOG = LogFile(Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "wiki-masters" / "companion.log")
+SETTINGS = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wiki-masters" / "companion.json"
 
 
 def log(msg: str) -> None:
-    with LOG.open("a") as f:
-        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    LOG.write(msg)
 
 
 class Tray:
     def __init__(self, out) -> None:
         self.out = out
         self.state = PackState()
+        self.settings = load_settings(SETTINGS)
         self.notifier = Notifier(NOTICE_TITLE, self.send_open)
         self.ind = AppIndicator.Indicator.new(
             "wiki-masters-companion", ICON_IDLE, AppIndicator.IndicatorCategory.APPLICATION_STATUS
@@ -60,19 +57,45 @@ class Tray:
         self.ind.set_title("Wiki Masters")
 
         menu = Gtk.Menu()
-        toggle = Gtk.MenuItem(label="Ouvrir en petit / remettre")
+        toggle = Gtk.MenuItem(label=toggle_label(False))
         toggle.connect("activate", lambda _: self.send_toggle())
+        self.toggle_item = toggle
+        full = Gtk.MenuItem(label="Ouvrir le site complet")
+        full.connect("activate", lambda _: self.send_full())
         self.status = Gtk.MenuItem(label="")
         self.status.set_sensitive(False)
+        timer_item = Gtk.CheckMenuItem(label="Minuteur dans la barre")
+        timer_item.set_active(self.settings["bar_timer"])
+        timer_item.connect("toggled", self.on_timer_toggled)
+        repo_item = Gtk.MenuItem(label="Code source sur GitHub")
+        repo_item.connect("activate", lambda _: self.open_repo())
         quit_item = Gtk.MenuItem(label="Quitter")
         quit_item.connect("activate", lambda _: self.quit())
-        for item in (toggle, self.status, Gtk.SeparatorMenuItem(), quit_item):
+        for item in (toggle, full, self.status, Gtk.SeparatorMenuItem(), timer_item, repo_item, quit_item):
             menu.append(item)
         menu.show_all()
         self.ind.set_menu(menu)
         # Middle click reaches the program directly; a left click opens the menu.
         self.ind.set_secondary_activate_target(toggle)
         self.refresh()
+
+    def on_timer_toggled(self, item) -> None:
+        self.settings["bar_timer"] = item.get_active()
+        try:
+            save_settings(SETTINGS, self.settings)
+        except OSError as e:
+            log(f"settings not saved: {e!r}")
+        self.refresh()
+
+    def open_repo(self) -> None:
+        try:
+            Gio.AppInfo.launch_default_for_uri(REPO_URL, None)
+        except GLib.Error as e:
+            log(f"repo link failed: {e.message}")
+
+    def send_full(self) -> None:
+        log("full site sent")
+        write_message(self.out, {"type": "full"})
 
     def send_toggle(self) -> None:
         log("toggle sent")
@@ -93,6 +116,8 @@ class Tray:
         if kind == "state":
             self.state.update(msg, time.monotonic())
             self.refresh()
+        elif kind == "window":
+            self.toggle_item.set_label(toggle_label(bool(msg.get("open"))))
         elif kind == "log":
             log("ext: " + str(msg.get("msg", "")))
 
@@ -117,12 +142,11 @@ class Tray:
         # and the number share one background; the text label then goes.
         # Full paths: a theme path would hide the system symbolic icons.
         counted = ICON_DIR / f"{ICON_ALERT}-{view.label}.svg"
-        if view.alert and counted.exists():
-            self.ind.set_label(view.timer or "", "9:59")
+        counted_icon = view.alert and counted.exists()
+        self.ind.set_label(*bar_label(view, self.settings["bar_timer"], counted_icon))
+        if counted_icon:
             self.ind.set_icon_full(str(counted), view.status)
             return
-        label = f"{view.label} · {view.timer}" if view.timer else view.label
-        self.ind.set_label(label, "10 · 9:59")
         icon = str(ICON_DIR / f"{ICON_ALERT}.svg") if view.alert else ICON_READY if view.ready else ICON_IDLE
         self.ind.set_icon_full(icon, view.status)
 
