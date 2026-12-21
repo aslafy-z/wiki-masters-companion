@@ -125,13 +125,32 @@
     if (!ok) {
       e.preventDefault();
       e.stopPropagation();
-      removeLayer();
+      const why = !present
+        ? "button gone"
+        : button.disabled
+          ? "button disabled"
+          : overlayOpen()
+            ? "overlay open"
+            : `button covered by ${hit ? hit.tagName.toLowerCase() + "." + [...hit.classList].slice(0, 3).join(".") : "nothing"}`;
+      pageLog(`click on ${label.dataset.zone} dropped: ${why}`);
+      if (overlayOpen()) removeLayer();
       onChange();
     }
   }
 
+  function pageLog(msg) {
+    try {
+      chrome.runtime.sendMessage({ type: "log", msg }).catch(() => {});
+    } catch {
+      // Extension reloaded under this copy.
+    }
+  }
+
   // One <label for> per active zone; the browser hands a click on it to the
-  // button as the player's own click.
+  // button as the player's own click. Labels are updated in place, never
+  // replaced: replacing the one under the pointer drops its hover (a blink)
+  // and loses a click whose press and release land on different elements.
+  // The right side is one label whose zone turns from next to continue.
   function syncZoneLabels() {
     const marked = [...document.querySelectorAll("main button[data-wmc-zone]")];
     const covered = overlayOpen();
@@ -145,41 +164,48 @@
       marked.push(star);
       wanted.push(["fav", marked.length - 1]);
     }
-    let layer = document.getElementById("wmc-zones");
     if (!wanted.length) {
       removeLayer();
       return;
     }
+    let layer = document.getElementById("wmc-zones");
     if (!layer) {
       layer = document.createElement("div");
       layer.id = "wmc-zones";
       layer.addEventListener("click", guardClick, true);
       document.body.append(layer);
     }
-    const box = starBox ? [starBox.left, starBox.top, starBox.width, starBox.height].map(Math.round).join(" ") : "";
-    const key = wanted.map(([zone, i]) => zone + ":" + (marked[i].id || "")).join(",") + "|" + box;
-    if (layer.dataset.key === key && wanted.every(([, i]) => marked[i].id)) return;
-    layer.replaceChildren(
-      ...wanted.map(([zone, i]) => {
-        const button = marked[i];
-        if (!button.id) button.id = "wmc-target-" + zone;
-        const label = document.createElement("label");
+    const slots = new Set();
+    for (const [zone, i] of wanted) {
+      const button = marked[i];
+      if (!button.id) {
+        const id = "wmc-target-" + zone;
+        document.getElementById(id)?.removeAttribute("id");
+        button.id = id;
+      }
+      const slot = zone === "next" || zone === "continue" ? "right" : zone;
+      slots.add(slot);
+      let label = layer.querySelector(`label[data-slot="${slot}"]`);
+      if (!label) {
+        label = document.createElement("label");
         label.className = "wmc-zone";
-        label.dataset.zone = zone;
-        label.htmlFor = button.id;
-        label.textContent = CHEVRON[zone];
-        if (zone === "fav") {
-          Object.assign(label.style, {
-            left: starBox.left + "px",
-            top: starBox.top + "px",
-            width: starBox.width + "px",
-            height: starBox.height + "px",
-          });
+        label.dataset.slot = slot;
+        layer.append(label);
+      }
+      if (label.dataset.zone !== zone) label.dataset.zone = zone;
+      if (label.htmlFor !== button.id) label.htmlFor = button.id;
+      if (label.textContent !== CHEVRON[zone]) label.textContent = CHEVRON[zone];
+      if (zone === "fav") {
+        const place = { left: starBox.left, top: starBox.top, width: starBox.width, height: starBox.height };
+        for (const [k, v] of Object.entries(place)) {
+          const px = Math.round(v) + "px";
+          if (label.style[k] !== px) label.style[k] = px;
         }
-        return label;
-      }),
-    );
-    layer.dataset.key = wanted.map(([zone, i]) => zone + ":" + marked[i].id).join(",") + "|" + box;
+      }
+    }
+    for (const label of layer.querySelectorAll("label.wmc-zone")) {
+      if (!slots.has(label.dataset.slot)) label.remove();
+    }
   }
 
   function clearMarks() {

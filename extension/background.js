@@ -335,6 +335,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       .catch(() => reply({ owned: false }));
     return true;
   }
+  if (msg.type === "log") {
+    session.get().then(({ tabId }) => {
+      if (sender.tab.id === tabId) log("page: " + msg.msg);
+    });
+    return;
+  }
   if (msg.type === "state") {
     session.get().then(({ tabId, popupWindowId }) => {
       if (sender.tab.id !== tabId) return;
