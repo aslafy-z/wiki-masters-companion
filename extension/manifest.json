@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Wiki Masters companion (spike)",
-  "version": "0.0.1",
+  "name": "Wiki Masters companion",
+  "version": "0.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjtQ7AtPzyu6VLZ+3WcDeihoJOOwV6PviVAL3w6bqZlV53xFvym5tQBBZChWszNybgqLSIgLIyUIJSnyPPPBauytny2xZVIwoD9l9tvRrtAR8ALtocftyzPrggQsZKnQ2RE8r69veSaJXH4ng+F2k89w1Q6kZVQXBHZeo+RLvQyX9Hpa4lzhJBWY95aVDHO34yGOnWfPIkiMHTqfYobnwgSVExPwvY95uXs+CnuCGfJwZgpBBLKR2DordBH8eoIZRjf2sEYKekx3BFC9Cm8DvIUcdl91ILOZIWdVcsVdu0pJ9jwpdYjdQiCUJUiufaKz6gHcXQDbxE/HLb6wBhj1GPwIDAQAB",
-  "description": "Throwaway test: tray signal and compact window for Wiki Masters.",
+  "description": "Tray pack counter and a clean small window for Wiki Masters. Never clicks for you.",
   "permissions": [
     "tabs",
     "tabGroups",
     "nativeMessaging",
-    "storage"
+    "storage",
+    "scripting"
   ],
   "host_permissions": [
     "https://www.wiki-masters.com/*",
@@ -24,6 +25,8 @@
         "https://wiki-masters.com/*"
       ],
       "js": [
+        "lib/parse.js",
+        "lib/zones.js",
         "content.js"
       ],
       "css": [

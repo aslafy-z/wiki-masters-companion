@@ -1,0 +1,111 @@
+/* Applied only while the owned tab sits in the companion's small window. */
+
+html.wmc-compact nav,
+html.wmc-compact .holiday-only,
+html.wmc-compact .holiday-snow,
+html.wmc-compact [data-wmc-hidden] {
+  display: none !important;
+}
+
+html.wmc-compact main {
+  padding-top: 0.5rem !important;
+  scrollbar-width: none;
+}
+
+/* Owner's choice: no notifications bell or WikiBidous shop. The card
+   counter text is marked hidden by the content script. */
+html.wmc-compact button[aria-label="Notifications"],
+html.wmc-compact button[aria-label^="Ouvrir la boutique"] {
+  display: none !important;
+}
+
+/* The arrows and the bottom button are the targets of the click zones, so
+   they stay in place and clickable, only invisible. */
+html.wmc-compact [data-wmc-zone] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: transparent !important;
+}
+
+html.wmc-compact [data-wmc-zone]:not([data-wmc-zone="open"]) > * {
+  visibility: hidden;
+}
+
+/* Click zones: <label for> elements over the page. A click on a label is
+   handed by the browser to its button as the player's own click. Side
+   zones run the full height; the card's favourite star gets its own label
+   on top; the middle strip is left to the card (details) and the dots. */
+#wmc-zones .wmc-zone {
+  --wmc-glow: color-mix(in srgb, var(--color-accent, #34d399) 14%, transparent);
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  display: flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  font: 600 3.5rem/1 system-ui, sans-serif;
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background 120ms ease-out, color 120ms ease-out;
+}
+
+#wmc-zones .wmc-zone[data-zone="prev"] {
+  left: 0;
+  justify-content: flex-start;
+}
+
+#wmc-zones .wmc-zone[data-zone="next"],
+#wmc-zones .wmc-zone[data-zone="continue"] {
+  right: 0;
+  justify-content: flex-end;
+}
+
+#wmc-zones .wmc-zone[data-zone="open"] {
+  left: 0;
+  width: 100%;
+}
+
+/* Placed by the content script over the star itself. */
+#wmc-zones .wmc-zone[data-zone="fav"] {
+  z-index: 41;
+  bottom: auto;
+  padding: 0;
+  border-radius: 0.5rem;
+}
+
+#wmc-zones .wmc-zone[data-zone="fav"]:hover {
+  background: var(--wmc-glow);
+}
+
+#wmc-zones .wmc-zone[data-zone="prev"]:hover {
+  background: linear-gradient(to right, var(--wmc-glow), transparent);
+}
+
+#wmc-zones .wmc-zone[data-zone="next"]:hover,
+#wmc-zones .wmc-zone[data-zone="continue"]:hover {
+  background: linear-gradient(to left, var(--wmc-glow), transparent);
+}
+
+#wmc-zones .wmc-zone[data-zone="open"]:hover {
+  background: radial-gradient(circle at center, var(--wmc-glow), transparent 70%);
+}
+
+#wmc-zones .wmc-zone:hover {
+  color: color-mix(in srgb, var(--color-accent, #34d399) 70%, transparent);
+}
+
+#wmc-zones .wmc-zone:active {
+  --wmc-glow: color-mix(in srgb, var(--color-accent, #34d399) 28%, transparent);
+  color: var(--color-accent, #34d399);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #wmc-zones .wmc-zone {
+    transition: none;
+  }
+}

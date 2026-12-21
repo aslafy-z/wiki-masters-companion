@@ -1,0 +1,7 @@
+{
+  "name": "wikimasters.companion",
+  "description": "Wiki Masters companion tray icon",
+  "path": "@HOST_PATH@",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://@EXTENSION_ID@/"]
+}

@@ -1,0 +1,10 @@
+[tasks.test]
+description = "Run extension and host unit tests"
+run = [
+  "node --test tests/",
+  "PYTHONPATH=host python3 -m unittest discover -s tests",
+]
+
+[tasks.install]
+description = "Register the native messaging host with Chrome"
+run = "scripts/install-host.sh"

@@ -1,6 +1,6 @@
 # Wiki Masters companion: design
 
-Date: 2026-12-21. Status: draft for owner approval. Spike: `../spike/`.
+Date: 2026-12-21. Status: implemented.
 
 ## Intent
 
@@ -14,7 +14,7 @@ not a way to farm.
 ## Goals
 
 - A tray icon in the GNOME top bar shows how many packs are available.
-- One click on the icon brings the game up in a small, clean window; the
+- One action on the icon (middle click, or the menu's first item) brings the game up in a small, clean window; the
   owner opens a card or the whole pack there with the game's own buttons.
 - The game runs in the owner's real Chrome, in their logged-in session.
 - The small window shows only the game: no site navigation, seasonal
@@ -73,7 +73,7 @@ one accepted grey zone. The owner chose it knowing that.
 3. **Polling the site in the background.** Rejected: it is the automated
    traffic the rules ban.
 
-The spike proved approach 1: the tray followed the count from 5 down to 0
+A throwaway spike proved approach 1: the tray followed the count from 5 down to 0
 while the owner opened packs, `chrome.windows.create({tabId, type:
 "popup"})` moved the grouped tab into a small window, and closing that
 window let the extension reopen the page in its group.
@@ -85,7 +85,7 @@ window let the extension reopen the page in its group.
 - **Extension** (Chrome MV3): background service worker, one content
   script and one stylesheet on `https://www.wiki-masters.com/*` and
   `https://wiki-masters.com/*`. Permissions: `tabs`, `tabGroups`,
-  `nativeMessaging`, `storage`.
+  `nativeMessaging`, `storage`, `scripting`.
 - **Tray host**: a local program Chrome starts as the native messaging
   host when the extension connects. It is also the tray icon. It exits
   when Chrome closes the connection, so the icon exists only while Chrome
@@ -110,18 +110,27 @@ window let the extension reopen the page in its group.
 ### Reading the count
 
 - The content script reads `main.innerText` and matches the two phrases
-  above, on DOM changes and every 5 s. It sends `{available, max, next}`
-  to the background only when the values change.
+  above on DOM changes (MutationObserver, debounced 200 ms with a timer).
+  It sends `{available, max, next}` when the count changes.
 - A reading with no counter (pack reveal, other page) keeps the last
-  known values. After 30 s without a counter the tray shows "unknown"
-  and its status line says to open the window; this also covers an
-  expired login (my call: the companion never logs in or reloads).
-- Between readings the tray counts `next` down itself, so a throttled
-  background tab (about one update per 10 s) still shows a smooth timer.
+  known values. Before any reading the tray shows "?" and its status line
+  says to open the window. 150 s without a reading turns the count into
+  an estimate (below); this also covers an expired login (the companion
+  never logs in or reloads).
+- The content script sends the count when it changes (DOM observer, no
+  polling) and a heartbeat with `next` once a minute. Between them the
+  tray counts `next` down itself. Chrome freezes the
+  hidden tab in the collapsed group (seen 10 s after reopening it:
+  `frozen=true`), so readings stop until the page is shown again. The tray
+  then carries the count forward with the refill rule (one pack per 10
+  minutes, up to the page's cap), marks it "≈", and the next real reading
+  replaces it. The 10/10 notification also fires on the estimate.
 
 ### Tray icon
 
-- Icon with the available count as a label. Two looks: packs waiting
+- Icon with the available count and the time to the next pack as its
+  label (`2 · 7:41`); the tray extension has no tooltips, so the timer
+  lives in the bar. Two looks: packs waiting
   (count above 0) and none waiting.
 - The installed AppIndicator extension always opens the menu on a single
   left click when the item has one; only a double click (`Activate`) or a
@@ -130,39 +139,101 @@ window let the extension reopen the page in its group.
   whose first item "Ouvrir en petit / remettre" toggles the window, and
   middle click toggles directly. The menu also shows the status line
   ("5/10 paquets · prochain 3:45") and "Quitter".
-- Desktop notification once when the count reaches 10/10, since refills
-  stop there (my call; the owner did not ask for notifications).
+- From 9/10 the icon switches to a full-colour one with the count drawn
+  inside, so star and number share one background: amber at 9, red at 10
+  (`host/icons/wm-alert-9.svg`, `wm-alert-10.svg`; the text label is
+  cleared). Other counts near another cap fall back to `wm-alert.svg` and
+  the label.
+- Desktop notifications, once per fill: at 9/10 ("bientôt plein") and at
+  10/10 ("la recharge est en pause"); only the 10/10 one when both are
+  crossed at once. Opening packs below a threshold arms it again. They
+  also fire on an estimated count. Each notice closes the previous one, and
+  a click on it opens the small window (or focuses it).
 
 ### Small window
 
-- On left click, the extension moves the owned tab into a popup window:
+- On toggle, the extension moves the owned tab into a popup window:
   `chrome.windows.create({tabId, type: "popup", focused: true, width,
-  height})`. Size defaults to 460 x 820 and is remembered from the last
+  height})`. Size defaults to 440 x 600 (the page without its bottom controls) and is remembered from the last
   time the owner resized it.
 - While the tab is in the popup, the content script sets the class
-  `wmc-compact` on `<html>`. The stylesheet then hides every `nav`, the
-  `.holiday-only` and `.holiday-snow` decorations, and full-screen
-  overlays (`div.fixed.inset-0`) whose text is a sales pitch (`PRO`,
-  `Offrir`, `rabais`, `abonnement`, a price). Overlays used by the pack
-  reveal stay visible.
-- A second left click, or closing the window, sends the tab back to the
+  `wmc-compact` on `<html>`. The stylesheet then hides every `nav` and
+  the `.holiday-only` and `.holiday-snow` decorations. The content script
+  hides full-screen overlays (`div.fixed.inset-0`) whose text is a sales
+  pitch (a price together with `PRO`, `Offr`, `rabais` or `abonnement`),
+  re-checked on every change; an overlay showing a card is never hidden.
+- When the count drops to 0 in the small window after it showed packs,
+  and is still 0 1.5 s later, the window puts itself away (owner's
+  request). Opening it at 0 never closes it.
+- A second toggle, or closing the window, sends the tab back to the
   group. Chrome only moves tabs between normal windows, so `tabs.move`
   from a popup may be refused. If it is, the extension opens `/pulls` in
   the group (one page load, as a person reopening it would) and closes the
-  popup. Closing the popup with its close button does the same, right
-  away: that is how the owner ended the spike session.
+  popup. Closing the popup with its close button closes its tab, and the
+  extension opens `/pulls` again in the group.
+
+### Click zones in the small window
+
+The owner asked to play by clicking anywhere: right side for the next
+card, left side for the previous one, the card itself for its details,
+and the end of a pack chaining into the next one.
+
+- The companion never generates clicks: a scripted click is marked
+  untrusted and is exactly what the rules ban. Instead, the owner's real
+  click is handed to the game's own button (checked: the button receives
+  it with `isTrusted` true). One click is still one game action.
+- The content script marks the game's buttons with `data-wmc-zone`
+  (`prev`, `next`, `continue`, `open`) and lays `<label for>` elements
+  over the page, one per active zone, in a `#wmc-zones` layer at the end
+  of `<body>`. A click on a label is handed by the browser to its button
+  as the player's own click. Pseudo-elements on the buttons do not work:
+  the page's layout traps `position: fixed` inside them.
+  - left 38 %: `prev` (first round arrow button);
+  - right 38 %: `next` (last round arrow button) while enabled, then
+    `continue` (the bottom button, "Continuer" on the last card);
+  - the whole window: `open` (the "Ouvrir" button of the packs page).
+  Side zones run the full height; the card's favourite star gets its own
+  label placed over it, above them; the middle 24 % is left to the card
+  (details) and the dots.
+- Any visible full-screen layer (`div.fixed.inset-0`: the card details,
+  the game's bot test) removes the zones until it closes.
+- A label hands its click on only when its button is attached, enabled,
+  no such layer is open, and, when the button is on screen, nothing covers
+  its centre. The bottom button sits below the small window's visible
+  area, so for it the layer check is the guard. Otherwise the click is
+  cancelled.
+- Also hidden in the small window (owner's choice): the notifications
+  bell, the WikiBidous shop button, the "Carte n / m" text, and the look
+  of the arrows and the bottom button, which stay in place and clickable
+  as the zones' targets. The dots stay as the position marker.
+- Each zone shows itself on hover: a soft accent glow from its edge with a
+  chevron (‹ previous, › next, ✓ continue, a centred glow for open),
+  stronger while pressed. No glow under the pointer means the card.
+- The page's own swipe on the card keeps working.
+- The game shows a "not a bot" test every 10 cards. It stays visible
+  above the zones and is never hidden, answered or skipped: the owner
+  passes it.
+- End of a pack: a click on the right is "Continuer", the next click
+  anywhere is "Ouvrir". Two clicks, two actions; never one click for two.
+- Recorded layout (2026-12-21, 428 x 755 window): arrows are
+  `button.w-12.h-12.rounded-full`, dots `button.w-3.h-3`, card
+  `.animate-card-flip`.
 
 ### Installing
 
 - A `mise` task installs the native host manifest at
   `~/.config/google-chrome/NativeMessagingHosts/<host>.json` and prints
   the extension path to load in `chrome://extensions` (developer mode,
-  "Load unpacked"). The owner does that step by hand once.
+  "Load unpacked"). The owner does that step by hand once, and adds
+  `wiki-masters.com` to `chrome://settings/performance`, "Always keep
+  these sites active": with it the hidden tab was not frozen and kept
+  reporting every 5 s (checked 2026-12-21).
 
-## Left to the builder
+## Builder's calls
 
-- Tray host language and library; the spike's Python with
-  AyatanaAppIndicator3 already provides the menu and the middle click.
-- Icons, purple shade, notification wording (French, like the site).
-- Code layout, tests, repo structure under `~/work/wiki-masters/`.
-- The native host name (lowercase, dots allowed).
+- Tray host in Python with AyatanaAppIndicator3 (menu and middle click)
+  and D-Bus notifications.
+- Group colour purple; notification wording in French, like the site.
+- Native host name `wikimasters.companion`.
+- Log at `$XDG_STATE_HOME/wiki-masters/companion.log` (default
+  `~/.local/state`), with the extension's `ext:` lines.
