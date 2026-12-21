@@ -122,6 +122,7 @@
       inViewport,
       topmost: !!hit && (hit === button || button.contains(hit)),
     });
+    if (ok) keepScroll(button);
     if (!ok) {
       e.preventDefault();
       e.stopPropagation();
@@ -136,6 +137,29 @@
       if (overlayOpen()) removeLayer();
       onChange();
     }
+  }
+
+  // Handing the click on also focuses the button, and the browser scrolls a
+  // button below the small window's fold (Continuer, Ouvrir) into view.
+  // The view is put back where the player saw it.
+  function keepScroll(button) {
+    const saved = [];
+    for (let el = button.parentElement; el; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) {
+        saved.push([el, el.scrollTop, el.scrollLeft]);
+      }
+    }
+    const root = document.scrollingElement;
+    if (root) saved.push([root, root.scrollTop, root.scrollLeft]);
+    const restore = () => {
+      for (const [el, top, left] of saved) {
+        if (el.scrollTop !== top) el.scrollTop = top;
+        if (el.scrollLeft !== left) el.scrollLeft = left;
+      }
+    };
+    // Once right after the click, once after a smooth scroll would settle.
+    setTimeout(restore, 0);
+    setTimeout(restore, 200);
   }
 
   function pageLog(msg) {
