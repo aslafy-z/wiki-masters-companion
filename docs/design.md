@@ -48,6 +48,19 @@ one accepted grey zone. The owner chose it knowing that.
 - Google Chrome (default browser), native Wayland. The extension is
   loaded unpacked with a fixed `key`, so its id stays
   `ejgndcgheechcfgmiicpgbhbmcmkajbh` across reloads.
+- Firefox 139 or later runs the same extension: the manifest also lists
+  the background as page scripts (Firefox has no extension service
+  worker) and fixes the id `wiki-masters-companion@aslafy-z`. Firefox
+  has no `windows.onBoundsChanged`, so there the small window's size is
+  saved when it is put away. Its host manifest lives in
+  `~/.mozilla/native-messaging-hosts/` and names the extension with
+  `allowed_extensions`. Release Firefox installs only Mozilla-signed
+  add-ons. The `firefox-edge` workflow signs it as unlisted on each push
+  to `main` (version `0.1.<run number>`, digits only) and replaces the
+  `edge` pre-release, whose file name carries the commit id. Installing
+  it stays a manual step, like a sideloaded app: Firefox cannot fetch
+  updates from a private repository. `.mise/tasks/package` builds the
+  same `.xpi` for signing by hand.
 - The packs page is `https://www.wiki-masters.com/pulls`. Its text reads
   `N / 10 paquets disponibles` and `Prochain dans m:ss`. During a pack
   reveal this text is gone for about a second.
@@ -80,7 +93,7 @@ window let the extension reopen the page in its group.
 
 ### Parts
 
-- **Extension** (Chrome MV3): background service worker, one content
+- **Extension** (MV3, Chrome and Firefox): background script, one content
   script and one stylesheet on `https://www.wiki-masters.com/*` and
   `https://wiki-masters.com/*`. Permissions: `tabs`, `tabGroups`,
   `nativeMessaging`, `storage`, `scripting`.

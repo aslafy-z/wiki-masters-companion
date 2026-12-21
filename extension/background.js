@@ -2,7 +2,9 @@
 // relays its pack counter to the tray, and moves it into a small popup
 // window and back when the tray asks.
 
-importScripts("lib/zones.js");
+// Chrome runs this as a service worker; Firefox as a background page that
+// already loaded lib/zones.js from the manifest.
+if (typeof importScripts === "function") importScripts("lib/zones.js");
 
 const HOST = "wikimasters.companion";
 const URL = "https://www.wiki-masters.com/pulls";
@@ -290,6 +292,7 @@ chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
 async function bringHome(tab) {
   const windowId = await homeWindow();
   const popupWindowId = tab.windowId;
+  await chrome.windows.get(popupWindowId).then(saveSize).catch(() => {});
   // Moving its only tab out closes the popup; clear it first so the
   // close handler does not open a second page.
   await session.set({ popupWindowId: null });
@@ -315,11 +318,15 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
   openInGroup().catch((e) => log("reopen failed: " + e.message));
 });
 
-chrome.windows.onBoundsChanged.addListener(async (win) => {
+async function saveSize(win) {
+  await chrome.storage.local.set({ [SIZE_KEY]: { width: win.width, height: win.height } });
+}
+
+// Firefox has no onBoundsChanged; there the size is saved when the window
+// is put away (bringHome).
+chrome.windows.onBoundsChanged?.addListener(async (win) => {
   const { popupWindowId } = await session.get();
-  if (win.id === popupWindowId) {
-    await chrome.storage.local.set({ [SIZE_KEY]: { width: win.width, height: win.height } });
-  }
+  if (win.id === popupWindowId) await saveSize(win);
 });
 
 // Closing the owned tab in a normal window means "stop for now": it comes

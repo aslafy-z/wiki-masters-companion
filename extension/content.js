@@ -1,20 +1,22 @@
 // Reads the pack counter the page shows, and in the small window cleans the
 // page and lays click zones over the game's buttons. It never clicks, types
 // or sends requests: every game action stays the player's own click.
-// Uses parseCounter, isPromo (lib/parse.js), assignZones, zoneTargets,
-// zonesEnabled and forwardClick (lib/zones.js).
+// Uses parseCounter, isPromo, trackCountdown, readingFor, needsReport
+// (lib/parse.js), assignZones, zoneTargets, zonesEnabled and forwardClick
+// (lib/zones.js).
 // Wrapped so a second injection into the same page does not redeclare.
 
 (() => {
-  // The counter goes out when it changes; the countdown only with the
+  // The counter goes out when it changes, or when the countdown jumps
+  // (needsReport); a countdown that runs as expected only with the
   // heartbeat, since the tray counts it down itself.
   const HEARTBEAT_MS = 60000;
   // The newest copy in the page wins; older ones stop at their next wake-up.
   const instance = {};
   window.__wmcInstance = instance;
   let owned = false;
-  let lastKey = "";
-  let lastSent = 0;
+  let last = null;
+  let countdown = null;
   let scheduled = false;
   let generation = null;
   let observer = null;
@@ -32,12 +34,12 @@
   function report() {
     if (!owned || !current()) return;
     const found = parseCounter((document.querySelector("main") || document.body).innerText);
-    const state = found || { available: null, max: null, next: null };
-    const key = `${state.available}/${state.max}`;
     const now = Date.now();
-    if (key === lastKey && now - lastSent < HEARTBEAT_MS) return;
-    lastKey = key;
-    lastSent = now;
+    const state = found || { available: null, max: null, next: null };
+    ({ seen: countdown, next: state.next } = trackCountdown(countdown, state.next, now));
+    const reading = readingFor(state, now);
+    if (!needsReport(last, reading, now, HEARTBEAT_MS)) return;
+    last = { ...reading, sentAt: now };
     try {
       chrome.runtime.sendMessage({ type: "state", ...state }).catch(() => {});
     } catch {

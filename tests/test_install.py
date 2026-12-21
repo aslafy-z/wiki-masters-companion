@@ -41,6 +41,16 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(data["allowed_origins"], ["chrome-extension://ejgndcgheechcfgmiicpgbhbmcmkajbh/"])
         self.assertFalse(self.manifest("google-chrome").exists())
 
+    def test_firefox_gets_its_own_manifest(self):
+        (self.home / ".mozilla").mkdir()
+        r = self.run_task("firefox")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        path = self.home / ".mozilla" / "native-messaging-hosts" / HOST_FILE
+        data = json.loads(path.read_text())
+        self.assertEqual(data["path"], str(ROOT / "host" / "wm-companion"))
+        self.assertEqual(data["allowed_extensions"], ["wiki-masters-companion@aslafy-z"])
+        self.assertNotIn("allowed_origins", data)
+
     def test_all_found(self):
         r = self.run_task("all")
         self.assertEqual(r.returncode, 0, r.stderr)

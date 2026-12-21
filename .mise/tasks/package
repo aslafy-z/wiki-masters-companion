@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Build the Firefox package (.xpi) to sign on addons.mozilla.org"
+# Runs with or without mise: ./.mise/tasks/package
+# Writes dist/wiki-masters-companion-<version>.xpi (WMC_DIST sets the folder).
+# Mozilla signs each version once: bump "version" in the manifest first.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+dist="${WMC_DIST:-${root}/dist}"
+version="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "${root}/extension/manifest.json")"
+out="${dist}/wiki-masters-companion-${version}.xpi"
+
+mkdir -p "${dist}"
+rm -f "${out}"
+(cd "${root}/extension" && zip -qrXD "${out}" .)
+echo "Built ${out}"

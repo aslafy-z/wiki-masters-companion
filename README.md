@@ -1,7 +1,7 @@
 # Wiki Masters companion
 
 A GNOME tray icon that shows how many Wiki Masters packs are waiting, and
-brings the game up in a small, clean Chrome window on demand. In that
+brings the game up in a small, clean browser window on demand. In that
 window, a click on the right goes to the next card, on the left to the
 previous one, and on the card opens its details.
 
@@ -16,8 +16,9 @@ the button, and a click is dropped when anything covers that button.
 ## Requirements
 
 - GNOME with the AppIndicator extension (`appindicatorsupport@rgcjonas.gmail.com`) enabled
-- A Chromium-family browser installed natively: Google Chrome, Chromium,
-  Brave, Edge or Vivaldi (Snap and Flatpak builds cannot start the tray)
+- A browser installed natively: Google Chrome, Chromium, Brave, Edge,
+  Vivaldi, or Firefox 139 or later (Snap and Flatpak builds cannot start
+  the tray)
 - Python 3 with PyGObject and `libayatana-appindicator`
 - git
 
@@ -34,12 +35,29 @@ the button, and a click is dropped when anything covers that button.
 
    From a clone: `./install.sh`. To skip the question, name the browsers:
    `./install.sh chromium brave`, or `all`.
-2. In the browser's extensions page, turn on Developer mode, click "Load
-   unpacked" and pick the `extension/` folder the installer printed.
-3. In the browser's performance settings, add `wiki-masters.com` to
-   "Always keep these sites active". Without it the browser freezes the
-   hidden game tab and the tray can only estimate the count (shown with
-   "≈").
+2. Load the extension from the folder the installer printed:
+   - Chromium browsers: in the extensions page, turn on Developer mode,
+     click "Load unpacked" and pick `extension/`. Then, in the
+     performance settings, add `wiki-masters.com` to "Always keep these
+     sites active". Without it the browser freezes the hidden game tab and
+     the tray can only estimate the count (shown with "≈").
+   - Firefox only installs add-ons signed by Mozilla. Each push to `main`
+     signs one as unlisted (published nowhere) and puts it in the `edge`
+     pre-release, named after its commit:
+
+     ```bash
+     gh release download edge -R aslafy-z/wiki-masters-companion -p '*.xpi'
+     ```
+
+     Install that file from `about:addons`, gear menu, "Install Add-on
+     From File". To sign by hand instead, `./.mise/tasks/package` builds
+     the `.xpi` into `dist/` for addons.mozilla.org, "Submit a New
+     Add-on", "On your own"; bump `version` in `extension/manifest.json`
+     first. For a quick try without signing, `about:debugging`, "Load
+     Temporary Add-on", `extension/manifest.json` works until Firefox
+     restarts. Firefox warns about the `key` field, which only Chrome
+     reads (it fixes the Chrome extension id).
+3. One browser at a time: each running browser starts its own tray icon.
 
 ## Use
 
@@ -68,3 +86,17 @@ older file (`companion.log.1`).
 `./.mise/tasks/test` (or `mise run test`) runs the extension's Node tests
 and the host's and installer's Python tests. The tasks in `.mise/tasks/`
 are plain scripts: mise is optional. The design is in `docs/design.md`.
+
+The `firefox-edge` workflow runs the tests, sets the version to
+`0.1.<run number>` (Firefox accepts digits only), signs the add-on with
+`web-ext sign --channel unlisted` and replaces the `edge` pre-release. It
+reads the repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, an
+API key pair from addons.mozilla.org:
+
+```bash
+gh secret set AMO_JWT_ISSUER -R aslafy-z/wiki-masters-companion
+```
+
+```bash
+gh secret set AMO_JWT_SECRET -R aslafy-z/wiki-masters-companion
+```

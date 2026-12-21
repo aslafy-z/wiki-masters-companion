@@ -1,30 +1,32 @@
 #!/usr/bin/env bash
 #MISE description="Register the tray as the native messaging host of your browsers"
-#USAGE arg "[browser]..." help="chrome, chromium, brave, edge, vivaldi, or all; asks when none is given"
+#USAGE arg "[browser]..." help="chrome, chromium, brave, edge, vivaldi, firefox, or all; asks when none is given"
 # Runs with or without mise: ./.mise/tasks/install [browser...]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-extension_id="ejgndcgheechcfgmiicpgbhbmcmkajbh"
+chrome_id="ejgndcgheechcfgmiicpgbhbmcmkajbh"
+firefox_id="wiki-masters-companion@aslafy-z"
 config="${XDG_CONFIG_HOME:-${HOME}/.config}"
 
-# name|label|config directory, in the order they are offered.
+# name|label|profile directory, in the order they are offered.
 browsers=(
-  "chrome|Google Chrome|google-chrome"
-  "chrome-beta|Google Chrome Beta|google-chrome-beta"
-  "chrome-unstable|Google Chrome Dev|google-chrome-unstable"
-  "chromium|Chromium|chromium"
-  "brave|Brave|BraveSoftware/Brave-Browser"
-  "edge|Microsoft Edge|microsoft-edge"
-  "vivaldi|Vivaldi|vivaldi"
+  "chrome|Google Chrome|${config}/google-chrome"
+  "chrome-beta|Google Chrome Beta|${config}/google-chrome-beta"
+  "chrome-unstable|Google Chrome Dev|${config}/google-chrome-unstable"
+  "chromium|Chromium|${config}/chromium"
+  "brave|Brave|${config}/BraveSoftware/Brave-Browser"
+  "edge|Microsoft Edge|${config}/microsoft-edge"
+  "vivaldi|Vivaldi|${config}/vivaldi"
+  "firefox|Firefox|${HOME}/.mozilla"
 )
 
 found=()
 for entry in "${browsers[@]}"; do
-  [[ -d "${config}/${entry##*|}" ]] && found+=("${entry}")
+  [[ -d "${entry##*|}" ]] && found+=("${entry}")
 done
 if [[ ${#found[@]} -eq 0 ]]; then
-  echo "No Chromium-family browser profile found in ${config}." >&2
+  echo "No supported browser profile found." >&2
   exit 1
 fi
 
@@ -68,15 +70,21 @@ fi
 
 for entry in "${chosen[@]}"; do
   label="${entry#*|}"
-  dir="${config}/${entry##*|}/NativeMessagingHosts"
+  # Firefox names the extension by its id, Chromium browsers by its origin.
+  if [[ "${entry%%|*}" == firefox ]]; then
+    dir="${entry##*|}/native-messaging-hosts" template=firefox.json.in id="${firefox_id}"
+  else
+    dir="${entry##*|}/NativeMessagingHosts" template=json.in id="${chrome_id}"
+  fi
   mkdir -p "${dir}"
   sed -e "s|@HOST_PATH@|${root}/host/wm-companion|" \
-      -e "s|@EXTENSION_ID@|${extension_id}|" \
-      "${root}/host/wikimasters.companion.json.in" > "${dir}/wikimasters.companion.json"
+      -e "s|@EXTENSION_ID@|${id}|" \
+      "${root}/host/wikimasters.companion.${template}" > "${dir}/wikimasters.companion.json"
   echo "Registered with ${label%%|*}: ${dir}/wikimasters.companion.json"
 done
 
 echo
 echo "Then, in the browser:"
-echo "  1. Extensions page, Developer mode, Load unpacked: ${root}/extension"
-echo "  2. Settings, Performance, \"Always keep these sites active\": add wiki-masters.com"
+echo "  Chromium browsers: extensions page, Developer mode, Load unpacked: ${root}/extension"
+echo "    and in Settings, Performance, \"Always keep these sites active\": add wiki-masters.com"
+echo "  Firefox: about:debugging, This Firefox, Load Temporary Add-on: ${root}/extension/manifest.json"
