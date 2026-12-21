@@ -12,6 +12,7 @@ Status: design approved, implementation plan next. Not usable yet.
 
 - `docs/2026-12-21-companion-design.md`: the design (intent, rules,
   behaviour, constraints).
+- `docs/plans/2026-12-21-companion.md`: the implementation plan.
 - `spike/`: throwaway test that proved the approach (Chrome MV3
   extension, native messaging host that is also the tray icon). Kept for
   reference; it is not the product.
