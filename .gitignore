@@ -1,0 +1,4 @@
+# Extension signing key: only its public half belongs in the manifest.
+*.pem
+*.log
+__pycache__/
