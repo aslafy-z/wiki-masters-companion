@@ -154,6 +154,9 @@ class PackStateTest(unittest.TestCase):
         self.assertIs(s.view(1).alert, False)
         s.update(reading(9, nxt="9:00"), now=2)
         self.assertIs(s.view(3).alert, True)
+        self.assertIs(s.view(3).full, False)
+        s.update(reading(10), now=4)
+        self.assertIs(s.view(5).full, True)
 
 
 if __name__ == "__main__":

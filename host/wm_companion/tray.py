@@ -136,11 +136,8 @@ class Tray:
             body = NOTICE_BODY["full" if reached >= cap else "almost"].format(n=reached, cap=cap)
             log(f"notice {body!r} id={self.notifier.notify(NOTICE_TITLE, body)}")
         self.status.set_label(view.status)
-        # A counted icon draws the number itself, so the label drops it.
-        icon = icon_for(view, ICON_DIR)
-        counted_icon = Path(icon).name == f"wm-alert-{view.label}.svg"
-        self.ind.set_label(*bar_label(view, self.settings["bar_timer"], counted_icon))
-        self.ind.set_icon_full(icon, view.status)
+        self.ind.set_label(*bar_label(view, self.settings["bar_timer"]))
+        self.ind.set_icon_full(icon_for(view, ICON_DIR), view.status)
 
 
 def main() -> None:

@@ -160,11 +160,11 @@ window let the extension reopen the page in its group.
   the packs page and blind the counter. The menu
   also shows the status line
   ("5/10 paquets · prochain 3:45") and "Quitter".
-- From 9/10 the icon switches to a full-colour one with the count drawn
-  inside, so star and number share one background: amber at 9, red at 10
-  (`host/icons/wm-alert-9.svg`, `wm-alert-10.svg`; the text label is
-  cleared). Other counts near another cap fall back to `wm-alert.svg` and
-  the label.
+- From 9/10 the star turns full-colour, amber one below the cap and red
+  at the cap (`host/icons/wm-alert.svg`, `wm-full.svg`); the count stays
+  in the label. Every icon is square: the AppIndicator extension draws an
+  icon 1.5 times wider than tall from a user-writable path as a fixed
+  image and never clears it, so a wide icon stays under every later one.
 - Every icon is a file under `host/icons/`, the plain stars included
   (`wm-ready-symbolic.svg`, `wm-idle-symbolic.svg`, recoloured by the
   shell): the AppIndicator extension does not redraw a theme icon name

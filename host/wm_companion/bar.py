@@ -8,25 +8,22 @@ from .state import View
 DEFAULTS = {"bar_timer": True}
 
 
-def bar_label(view: View, show_timer: bool, counted_icon: bool) -> tuple[str, str]:
+def bar_label(view: View, show_timer: bool) -> tuple[str, str]:
     """(label, guide) for the indicator. The guide is the widest text the
-    label can hold, so the bar does not jump as the timer counts down. A
-    counted icon already draws the count, so only the timer can remain."""
+    label can hold, so the bar does not jump as the timer counts down."""
     timer = view.timer if show_timer else None
-    if counted_icon:
-        return (timer or "", "9:59" if show_timer else "")
     label = f"{view.label} · {timer}" if timer else view.label
     return (label, "10 · 9:59" if show_timer else "10")
 
 
 def icon_for(view: View, icon_dir: Path) -> str:
-    """Full path of the icon. Every look is a file: the tray extension does
-    not redraw a theme icon name once it has shown a file icon. Near the cap
-    the count is drawn inside a full-colour icon; the plain stars are named
+    """Full path of the icon. Every look is a square file: the tray
+    extension does not redraw a theme icon name once it has shown a file
+    icon, and it pins an icon 1.5 times wider than tall under every later
+    one. Near the cap the star turns full-colour; the plain stars are named
     -symbolic so the shell recolours them like system icons."""
     if view.alert:
-        counted = icon_dir / f"wm-alert-{view.label}.svg"
-        return str(counted if counted.exists() else icon_dir / "wm-alert.svg")
+        return str(icon_dir / ("wm-full.svg" if view.full else "wm-alert.svg"))
     return str(icon_dir / ("wm-ready-symbolic.svg" if view.ready else "wm-idle-symbolic.svg"))
 
 

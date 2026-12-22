@@ -22,6 +22,7 @@ class View:
     ready: bool
     unknown: bool
     alert: bool = False
+    full: bool = False
     timer: str | None = None
 
 
@@ -80,9 +81,14 @@ class PackState:
             status += f" · prochain {timer}"
         if estimated:
             status = "≈ " + status
-        alert = available >= self._max - 1
         return View(
-            label=str(available), status=status, ready=available > 0, unknown=False, alert=alert, timer=timer
+            label=str(available),
+            status=status,
+            ready=available > 0,
+            unknown=False,
+            alert=available >= self._max - 1,
+            full=available >= self._max,
+            timer=timer,
         )
 
     @property
